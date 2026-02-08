@@ -1,0 +1,3969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gmail - Email by Google</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', 'Google Sans', Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        
+        :root {
+            --google-blue: #1a73e8;
+            --google-blue-dark: #0d47a1;
+            --google-green: #34a853;
+            --google-red: #ea4335;
+            --google-yellow: #fbbc05;
+            --google-gray: #5f6368;
+            --google-light-gray: #f8f9fa;
+            --google-border: #dadce0;
+            --google-dark: #202124;
+        }
+        
+        body {
+            background-color: white;
+            color: var(--google-dark);
+            min-height: 100vh;
+            font-size: 14px;
+            overflow-x: hidden;
+        }
+        
+        /* Mobile Menu Toggle */
+        .mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background-color: var(--google-blue);
+            border-radius: 50%;
+            color: white;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            border: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        /* Google Header - Mobile Optimized */
+        .google-header {
+            padding: 6px 16px;
+            border-bottom: 1px solid var(--google-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 100;
+        }
+        
+        .google-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        
+        .google-menu-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--google-gray);
+            flex-shrink: 0;
+        }
+        
+        .google-menu-btn:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .google-logo {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            min-width: 0;
+        }
+        
+        .google-logo-text {
+            font-family: 'Google Sans', sans-serif;
+            font-size: 20px;
+            font-weight: 500;
+            background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #4285F4, #34A853, #EA4335);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .google-search {
+            flex: 1;
+            margin: 0 12px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .search-container {
+            background-color: var(--google-light-gray);
+            border-radius: 24px;
+            padding: 0 16px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            width: 100%;
+            min-width: 0;
+        }
+        
+        .search-container:hover {
+            background-color: #f0f0f0;
+            box-shadow: 0 1px 6px rgba(32, 33, 36, 0.1);
+        }
+        
+        .search-container.focused {
+            background-color: white;
+            box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+            border-color: var(--google-border);
+        }
+        
+        .search-icon {
+            color: var(--google-gray);
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        
+        .search-input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            color: var(--google-dark);
+            min-width: 0;
+            width: 100%;
+        }
+        
+        .search-input::placeholder {
+            color: var(--google-gray);
+            font-size: 15px;
+        }
+        
+        .google-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .google-apps-btn, .google-profile-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .google-apps-btn:hover, .google-profile-btn:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .profile-initials {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4285F4, #34A853);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        /* Main Container - Mobile Optimized */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 56px);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Sidebar - Mobile Responsive */
+        .sidebar {
+            width: 256px;
+            background-color: white;
+            border-right: 1px solid var(--google-border);
+            padding: 8px 0;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+            z-index: 99;
+            position: relative;
+        }
+        
+        .sidebar.mobile-hidden {
+            transform: translateX(-100%);
+        }
+        
+        .compose-btn {
+            margin: 8px 16px 16px;
+            height: 48px;
+            border-radius: 24px;
+            background-color: #c2e7ff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #001d35;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 0;
+            padding: 0 24px;
+        }
+        
+        .compose-btn:hover {
+            box-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+            background-color: #bad8f1;
+        }
+        
+        .compose-btn i {
+            flex-shrink: 0;
+        }
+        
+        .compose-btn span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .menu-item {
+            height: 40px;
+            padding: 0 20px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 0 20px 20px 0;
+            margin-right: 12px;
+            color: var(--google-dark);
+            text-decoration: none;
+            transition: background-color 0.2s;
+            min-width: 0;
+        }
+        
+        .menu-item:active {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        .menu-item.active {
+            background-color: #d3e3fd;
+            color: var(--google-blue);
+            font-weight: 500;
+        }
+        
+        .menu-item.active .menu-icon {
+            color: var(--google-blue);
+        }
+        
+        .menu-icon {
+            width: 20px;
+            height: 20px;
+            color: var(--google-gray);
+            flex-shrink: 0;
+        }
+        
+        .menu-text {
+            font-size: 14px;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .menu-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--google-gray);
+            flex-shrink: 0;
+        }
+        
+        /* Main Content - Mobile Optimized */
+        .main-content {
+            flex: 1;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+        }
+        
+        /* Overlay for mobile sidebar */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 98;
+        }
+        
+        .sidebar-overlay.active {
+            display: block;
+        }
+        
+        /* Dashboard Styles - Mobile Optimized */
+        .dashboard-container {
+            padding: 16px;
+            background-color: white;
+            min-height: 100%;
+            width: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .dashboard-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 20px;
+            padding: 0 4px;
+        }
+        
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .dashboard-stat {
+            background-color: white;
+            border: 1px solid var(--google-border);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard-stat-value {
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--google-blue);
+            margin-bottom: 6px;
+        }
+        
+        .dashboard-stat-label {
+            font-size: 13px;
+            color: var(--google-gray);
+            line-height: 1.3;
+        }
+        
+        .dashboard-section {
+            background-color: white;
+            border: 1px solid var(--google-border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .dashboard-section-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--google-border);
+        }
+        
+        .current-plan {
+            background-color: rgba(26, 115, 232, 0.1);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .plan-expiry {
+            font-size: 13px;
+            color: var(--google-gray);
+            margin-top: 6px;
+        }
+        
+        .upgrade-plan-btn {
+            background-color: var(--google-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            width: 100%;
+        }
+        
+        .upgrade-plan-btn:active {
+            background-color: #2e8b47;
+        }
+        
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .history-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background-color: var(--google-light-gray);
+            border-bottom: 1px solid var(--google-border);
+            font-weight: 500;
+            color: var(--google-dark);
+            white-space: nowrap;
+        }
+        
+        .history-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--google-border);
+            color: var(--google-gray);
+            word-break: break-word;
+        }
+        
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            display: inline-block;
+        }
+        
+        .status-active {
+            background-color: rgba(52, 168, 83, 0.1);
+            color: var(--google-green);
+        }
+        
+        /* Plans Interface - Mobile Optimized */
+        .plans-container {
+            padding: 16px;
+            background-color: white;
+            min-height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .plans-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 16px;
+            padding: 0 4px;
+        }
+        
+        .plans-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .plan-card {
+            border: 1px solid var(--google-border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .plan-card:active {
+            border-color: var(--google-blue);
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.15);
+        }
+        
+        .plan-card.popular {
+            border-color: var(--google-blue);
+            box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+        }
+        
+        .plan-popular-badge {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--google-blue);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .plan-name {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 8px;
+        }
+        
+        .plan-price {
+            font-size: 28px;
+            font-weight: 500;
+            color: var(--google-blue);
+            margin-bottom: 16px;
+        }
+        
+        .plan-features {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+        
+        .plan-feature {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: var(--google-gray);
+            font-size: 14px;
+        }
+        
+        .plan-feature i {
+            color: var(--google-green);
+            flex-shrink: 0;
+        }
+        
+        .plan-feature span {
+            flex: 1;
+        }
+        
+        .plan-select-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--google-blue);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .plan-select-btn:active {
+            background-color: var(--google-blue-dark);
+        }
+        
+        /* Create Gmail Account Interface - Mobile Optimized */
+        .create-account-container {
+            padding: 16px;
+            background-color: white;
+            min-height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .create-account-form {
+            background-color: white;
+            border: 1px solid var(--google-border);
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .create-account-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .form-row {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .form-group {
+            width: 100%;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--google-dark);
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--google-border);
+            border-radius: 6px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--google-blue);
+        }
+        
+        .form-hint {
+            font-size: 12px;
+            color: var(--google-gray);
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+        
+        .create-account-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--google-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 20px;
+        }
+        
+        .create-account-btn:active {
+            background-color: #2e8b47;
+        }
+        
+        .create-account-btn:disabled {
+            background-color: var(--google-gray);
+            cursor: not-allowed;
+        }
+        
+        /* Payment Interface - Mobile Optimized */
+        .payment-container {
+            padding: 16px;
+            background-color: white;
+            min-height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .payment-card {
+            background-color: white;
+            border: 1px solid var(--google-border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .payment-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .payment-plan-info {
+            background-color: var(--google-light-gray);
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .payment-amount {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 6px;
+        }
+        
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .payment-method {
+            border: 1px solid var(--google-border);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .payment-method:active {
+            border-color: var(--google-blue);
+            background-color: rgba(26, 115, 232, 0.05);
+        }
+        
+        .payment-method.selected {
+            border-color: var(--google-blue);
+            background-color: rgba(26, 115, 232, 0.1);
+        }
+        
+        .payment-method-icon {
+            font-size: 24px;
+            color: var(--google-blue);
+            margin-bottom: 6px;
+        }
+        
+        .payment-method-name {
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        
+        .payment-method-desc {
+            font-size: 12px;
+            color: var(--google-gray);
+        }
+        
+        .payment-address {
+            background-color: var(--google-light-gray);
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        
+        .copy-address-btn {
+            background-color: var(--google-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        .copy-address-btn:active {
+            background-color: var(--google-blue-dark);
+        }
+        
+        .payment-form {
+            margin-top: 20px;
+        }
+        
+        .qr-code {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .qr-code img {
+            max-width: 180px;
+            border: 1px solid var(--google-border);
+            border-radius: 8px;
+            padding: 8px;
+            width: 100%;
+            height: auto;
+        }
+        
+        /* Email List - Mobile Optimized */
+        .email-list-header {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--google-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .email-list-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .email-list-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--google-gray);
+        }
+        
+        .checkbox-btn, .refresh-btn, .more-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--google-gray);
+            flex-shrink: 0;
+        }
+        
+        .checkbox-btn:active, .refresh-btn:active, .more-btn:active {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .email-list {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .email-item {
+            padding: 12px;
+            border-bottom: 1px solid var(--google-border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            min-width: 0;
+        }
+        
+        .email-item:active {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        .email-item.unread {
+            background-color: #f6f9ff;
+        }
+        
+        .email-checkbox {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+        
+        .email-star {
+            width: 20px;
+            height: 20px;
+            color: var(--google-gray);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        
+        .email-star.starred {
+            color: var(--google-yellow);
+        }
+        
+        .email-sender {
+            width: 100px;
+            font-weight: 500;
+            color: var(--google-dark);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-shrink: 0;
+        }
+        
+        .email-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .email-subject {
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 14px;
+        }
+        
+        .email-preview {
+            color: var(--google-gray);
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .email-time {
+            width: 60px;
+            text-align: right;
+            color: var(--google-gray);
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        
+        /* Welcome Screen - Mobile Optimized */
+        .welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .google-logo-large {
+            font-size: 56px;
+            margin-bottom: 16px;
+        }
+        
+        .welcome-title {
+            font-size: 22px;
+            font-weight: 400;
+            color: var(--google-dark);
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        
+        .welcome-card {
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--google-border);
+            border-radius: 8px;
+            padding: 32px 24px 28px;
+            box-sizing: border-box;
+        }
+        
+        .welcome-subtitle {
+            font-size: 20px;
+            font-weight: 400;
+            color: var(--google-dark);
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        
+        .welcome-text {
+            font-size: 15px;
+            color: var(--google-gray);
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        
+        .google-input-container {
+            margin-bottom: 20px;
+        }
+        
+        .google-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--google-border);
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border 0.2s;
+            box-sizing: border-box;
+        }
+        
+        .google-input:focus {
+            outline: none;
+            border-color: var(--google-blue);
+        }
+        
+        .google-button {
+            width: 100%;
+            padding: 12px 24px;
+            background-color: var(--google-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 8px;
+        }
+        
+        .google-button:active {
+            background-color: var(--google-blue-dark);
+        }
+        
+        .google-button-secondary {
+            background-color: white;
+            color: var(--google-blue);
+            border: 1px solid var(--google-border);
+        }
+        
+        .google-button-secondary:active {
+            background-color: #f8f9fa;
+        }
+        
+        .welcome-footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--google-gray);
+            font-size: 12px;
+        }
+        
+        .welcome-footer a {
+            color: var(--google-blue);
+            text-decoration: none;
+        }
+        
+        .welcome-footer a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Create Account Screen - Mobile Optimized */
+        .create-account-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .create-account-card {
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--google-border);
+            border-radius: 8px;
+            padding: 32px 24px;
+            box-sizing: border-box;
+            margin-top: 20px;
+        }
+        
+        .create-account-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        
+        .back-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--google-gray);
+            flex-shrink: 0;
+        }
+        
+        .back-button:active {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .create-account-title {
+            font-size: 20px;
+            font-weight: 400;
+            color: var(--google-dark);
+            text-align: center;
+            flex: 1;
+            padding: 0 10px;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background-color: var(--google-border);
+            z-index: 1;
+        }
+        
+        .step {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: white;
+            border: 2px solid var(--google-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--google-gray);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .step.active {
+            border-color: var(--google-blue);
+            background-color: var(--google-blue);
+            color: white;
+        }
+        
+        .step.completed {
+            border-color: var(--google-green);
+            background-color: var(--google-green);
+            color: white;
+        }
+        
+        .step-content {
+            display: none;
+        }
+        
+        .step-content.active {
+            display: block;
+        }
+        
+        .name-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .name-fields .form-group {
+            width: 100%;
+        }
+        
+        .password-hint {
+            font-size: 12px;
+            color: var(--google-gray);
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+        
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 30px;
+        }
+        
+        .button-group .google-button {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        /* Admin Panel - Mobile Optimized */
+        .admin-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+        }
+        
+        .admin-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--google-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .admin-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--google-dark);
+        }
+        
+        .admin-close {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--google-gray);
+        }
+        
+        .admin-close:active {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .admin-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+        }
+        
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .admin-stat {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--google-blue);
+        }
+        
+        .admin-stat-warning {
+            border-left-color: var(--google-yellow);
+        }
+        
+        .admin-stat-success {
+            border-left-color: var(--google-green);
+        }
+        
+        .admin-stat-danger {
+            border-left-color: var(--google-red);
+        }
+        
+        .admin-stat-value {
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 4px;
+        }
+        
+        .admin-stat-label {
+            font-size: 13px;
+            color: var(--google-gray);
+        }
+        
+        .admin-section-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--google-dark);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--google-border);
+        }
+        
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        
+        .admin-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background-color: var(--google-light-gray);
+            border-bottom: 1px solid var(--google-border);
+            font-weight: 500;
+            color: var(--google-dark);
+            white-space: nowrap;
+        }
+        
+        .admin-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--google-border);
+            color: var(--google-gray);
+        }
+        
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .status-pending {
+            background-color: rgba(251, 188, 5, 0.1);
+            color: var(--google-yellow);
+        }
+        
+        .status-approved {
+            background-color: rgba(52, 168, 83, 0.1);
+            color: var(--google-green);
+        }
+        
+        .status-rejected {
+            background-color: rgba(234, 67, 53, 0.1);
+            color: var(--google-red);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        .admin-button {
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            min-width: 60px;
+        }
+        
+        .admin-button-primary {
+            background-color: var(--google-blue);
+            color: white;
+        }
+        
+        .admin-button-success {
+            background-color: var(--google-green);
+            color: white;
+        }
+        
+        .admin-button-danger {
+            background-color: var(--google-red);
+            color: white;
+        }
+        
+        .admin-button:active {
+            opacity: 0.9;
+        }
+        
+        /* Loading Spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--google-blue);
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Error Message */
+        .error-message {
+            color: var(--google-red);
+            font-size: 12px;
+            margin-top: 6px;
+            display: none;
+            line-height: 1.3;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        /* Success Message */
+        .success-message {
+            color: var(--google-green);
+            font-size: 13px;
+            margin-top: 8px;
+            padding: 8px;
+            background-color: rgba(52, 168, 83, 0.1);
+            border-radius: 4px;
+            display: none;
+            line-height: 1.4;
+        }
+        
+        .success-message.show {
+            display: block;
+        }
+        
+        /* Hidden Elements */
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Responsive Media Queries */
+        @media (max-width: 768px) {
+            .mobile-menu-toggle {
+                display: flex;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                background: white;
+                z-index: 100;
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.mobile-visible {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                width: 100%;
+            }
+            
+            .google-search {
+                display: none;
+            }
+            
+            .google-search.mobile-visible {
+                display: flex;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: white;
+                padding: 12px;
+                border-bottom: 1px solid var(--google-border);
+                margin: 0;
+                z-index: 99;
+            }
+            
+            .email-sender {
+                width: 80px;
+            }
+            
+            .email-time {
+                display: none;
+            }
+            
+            .plan-feature span {
+                font-size: 13px;
+            }
+            
+            .history-table {
+                display: block;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .admin-table {
+                display: block;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .payment-methods {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .google-logo-text {
+                font-size: 18px;
+            }
+            
+            .dashboard-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .admin-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .payment-methods {
+                grid-template-columns: 1fr;
+            }
+            
+            .plans-title {
+                font-size: 18px;
+            }
+            
+            .plan-name {
+                font-size: 16px;
+            }
+            
+            .plan-price {
+                font-size: 24px;
+            }
+            
+            .create-account-title {
+                font-size: 18px;
+            }
+            
+            .welcome-title {
+                font-size: 20px;
+            }
+            
+            .welcome-subtitle {
+                font-size: 18px;
+            }
+            
+            .dashboard-title {
+                font-size: 18px;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .sidebar-overlay {
+                display: none !important;
+            }
+        }
+        
+        /* Touch-friendly buttons */
+        button, 
+        .menu-item, 
+        .payment-method,
+        .plan-card,
+        .email-item {
+            touch-action: manipulation;
+        }
+        
+        /* Prevent text selection on mobile */
+        .no-select {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        /* Better scrolling on iOS */
+        .scrollable {
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Fix for iOS input zoom */
+        @media screen and (max-width: 768px) {
+            input, 
+            textarea, 
+            select {
+                font-size: 16px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle">
+        <i class="fas fa-bars"></i>
+    </button>
+    
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    
+    <!-- Welcome/Sign In Screen -->
+    <div class="welcome-screen" id="welcomeScreen">
+        <div class="google-logo-large">
+            <span style="color: #4285F4;">G</span>
+            <span style="color: #EA4335;">o</span>
+            <span style="color: #FBBC05;">o</span>
+            <span style="color: #4285F4;">g</span>
+            <span style="color: #34A853;">l</span>
+            <span style="color: #EA4335;">e</span>
+        </div>
+        
+        <h1 class="welcome-title">Gmail</h1>
+        
+        <div class="welcome-card" id="signInCard">
+            <h2 class="welcome-subtitle">Sign in</h2>
+            <p class="welcome-text">Use your Google Account</p>
+            
+            <div class="google-input-container">
+                <input type="email" class="google-input" id="loginEmail" placeholder="Email or phone">
+                <div class="error-message" id="loginEmailError"></div>
+            </div>
+            
+            <button class="google-button" id="nextButton">
+                <span id="nextButtonText">Next</span>
+            </button>
+            
+            <div class="welcome-footer">
+                Don't have an account? <a href="#" id="createAccountLink">Create account</a>
+            </div>
+        </div>
+        
+        <div class="welcome-card hidden" id="passwordCard">
+            <div class="create-account-header">
+                <div class="back-button" id="backToEmail">
+                    <i class="fas fa-arrow-left"></i>
+                </div>
+                <h2 class="create-account-title">Welcome</h2>
+                <div style="width: 40px;"></div>
+            </div>
+            
+            <p class="welcome-text" id="userEmailText">sarminmylife@gmail.com</p>
+            
+            <div class="google-input-container">
+                <input type="password" class="google-input" id="loginPassword" placeholder="Enter your password">
+                <div class="error-message" id="loginPasswordError"></div>
+            </div>
+            
+            <button class="google-button" id="signInButton">
+                <span id="signInButtonText">Sign in</span>
+            </button>
+            
+            <div class="welcome-footer">
+                <a href="#">Forgot password?</a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Create Account Screen -->
+    <div class="create-account-screen" id="createAccountScreen">
+        <div class="create-account-card">
+            <div class="create-account-header">
+                <div class="back-button" id="backToSignIn">
+                    <i class="fas fa-arrow-left"></i>
+                </div>
+                <h2 class="create-account-title">Create your Google Account</h2>
+                <div style="width: 40px;"></div>
+            </div>
+            
+            <div class="step-indicator">
+                <div class="step active" data-step="1">1</div>
+                <div class="step" data-step="2">2</div>
+                <div class="step" data-step="3">3</div>
+                <div class="step" data-step="4">4</div>
+            </div>
+            
+            <div class="step-content active" id="step1">
+                <div class="name-fields">
+                    <div class="form-group">
+                        <label class="form-label">First name</label>
+                        <input type="text" class="google-input" id="firstName" placeholder="First name">
+                        <div class="error-message" id="firstNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last name</label>
+                        <input type="text" class="google-input" id="lastName" placeholder="Last name">
+                        <div class="error-message" id="lastNameError"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="google-input" id="username" placeholder="Username">
+                    <div class="password-hint">You can use letters, numbers & periods</div>
+                    <div class="error-message" id="usernameError"></div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="google-button google-button-secondary" id="backToSignIn2">Back</button>
+                    <button class="google-button" id="nextToStep2">
+                        <span id="nextToStep2Text">Next</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="step-content" id="step2">
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="google-input" id="password" placeholder="Password">
+                    <div class="password-hint">Use 8 or more characters with a mix of letters, numbers & symbols</div>
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Confirm</label>
+                    <input type="password" class="google-input" id="confirmPassword" placeholder="Confirm password">
+                    <div class="error-message" id="confirmPasswordError"></div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="google-button google-button-secondary" id="backToStep1">Back</button>
+                    <button class="google-button" id="nextToStep3">
+                        <span id="nextToStep3Text">Next</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="step-content" id="step3">
+                <div class="form-group">
+                    <label class="form-label">Phone number (optional)</label>
+                    <input type="tel" class="google-input" id="phoneNumber" placeholder="Phone number">
+                    <div class="error-message" id="phoneNumberError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Recovery email address (optional)</label>
+                    <input type="email" class="google-input" id="recoveryEmail" placeholder="Recovery email">
+                    <div class="error-message" id="recoveryEmailError"></div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="google-button google-button-secondary" id="backToStep2">Back</button>
+                    <button class="google-button" id="nextToStep4">
+                        <span id="nextToStep4Text">Next</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="step-content" id="step4">
+                <div style="margin-bottom: 24px;">
+                    <p style="margin-bottom: 16px; color: var(--google-gray); font-size: 14px;">
+                        By creating an account, you agree to the <a href="#" style="color: var(--google-blue);">Terms of Service</a> and <a href="#" style="color: var(--google-blue);">Privacy Policy</a>.
+                    </p>
+                    
+                    <div style="display: flex; align-items: start; margin-bottom: 16px;">
+                        <input type="checkbox" id="agreeTerms" style="margin-right: 12px; margin-top: 3px;">
+                        <label for="agreeTerms" style="color: var(--google-gray); font-size: 13px; line-height: 1.4;">
+                            I agree to receive promotional emails and updates about Google products and services.
+                        </label>
+                    </div>
+                    <div class="error-message" id="termsError"></div>
+                </div>
+                
+                <div class="button-group">
+                    <button class="google-button google-button-secondary" id="backToStep3">Back</button>
+                    <button class="google-button" id="createAccountButton">
+                        <span id="createAccountButtonText">Create account</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gmail Interface -->
+    <div class="main-container" id="gmailInterface" style="display: none;">
+        <!-- Google Header -->
+        <div class="google-header">
+            <div class="google-left">
+                <div class="google-menu-btn" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </div>
+                <div class="google-logo" onclick="window.location.reload()">
+                    <div class="google-logo-text">Gmail</div>
+                </div>
+            </div>
+            
+            <div class="google-search">
+                <div class="search-container" id="searchContainer">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" placeholder="Search mail" id="searchInput">
+                </div>
+            </div>
+            
+            <div class="google-right">
+                <div class="google-apps-btn" id="adminPanelToggle" title="Admin Panel">
+                    <i class="fas fa-cog"></i>
+                </div>
+                <div class="google-profile-btn" id="profileMenu">
+                    <div class="profile-initials" id="profileInitials">S</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Search Bar -->
+        <div class="google-search hidden" id="mobileSearchBar">
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" placeholder="Search mail" id="mobileSearchInput">
+                <div class="back-button" id="closeMobileSearch" style="margin-left: 8px;">
+                    <i class="fas fa-times"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-container">
+            <!-- Sidebar -->
+            <div class="sidebar" id="sidebar">
+                <button class="compose-btn" id="composeButton">
+                    <i class="fas fa-pen"></i>
+                    <span>Compose</span>
+                </button>
+                
+                <ul class="sidebar-menu">
+                    <li class="menu-item active" data-view="inbox">
+                        <i class="fas fa-inbox menu-icon"></i>
+                        <span class="menu-text">Inbox</span>
+                        <span class="menu-count" id="inboxCount">12</span>
+                    </li>
+                    <li class="menu-item" data-view="starred">
+                        <i class="fas fa-star menu-icon"></i>
+                        <span class="menu-text">Starred</span>
+                        <span class="menu-count">5</span>
+                    </li>
+                    <li class="menu-item" data-view="snoozed">
+                        <i class="fas fa-clock menu-icon"></i>
+                        <span class="menu-text">Snoozed</span>
+                    </li>
+                    <li class="menu-item" data-view="important">
+                        <i class="fas fa-tag menu-icon"></i>
+                        <span class="menu-text">Important</span>
+                        <span class="menu-count">8</span>
+                    </li>
+                    <li class="menu-item" data-view="sent">
+                        <i class="fas fa-paper-plane menu-icon"></i>
+                        <span class="menu-text">Sent</span>
+                    </li>
+                    <li class="menu-item" data-view="drafts">
+                        <i class="fas fa-file-alt menu-icon"></i>
+                        <span class="menu-text">Drafts</span>
+                        <span class="menu-count">3</span>
+                    </li>
+                    <li class="menu-item" data-view="dashboard">
+                        <i class="fas fa-tachometer-alt menu-icon"></i>
+                        <span class="menu-text">Dashboard</span>
+                    </li>
+                    <li class="menu-item" data-view="plans">
+                        <i class="fas fa-crown menu-icon"></i>
+                        <span class="menu-text">Plans</span>
+                    </li>
+                    <li class="menu-item" data-view="create-gmail">
+                        <i class="fas fa-envelope menu-icon"></i>
+                        <span class="menu-text">Create Gmail</span>
+                    </li>
+                    <li class="menu-item hidden admin-menu" data-view="accounts">
+                        <i class="fas fa-users menu-icon"></i>
+                        <span class="menu-text">Manage Users</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Dynamic Content Area -->
+            <div class="main-content" id="dynamicContent">
+                <!-- Email List (Default View) -->
+                <div class="email-list-header">
+                    <div class="email-list-actions">
+                        <div class="checkbox-btn">
+                            <i class="fas fa-square"></i>
+                        </div>
+                        <div class="refresh-btn">
+                            <i class="fas fa-redo"></i>
+                        </div>
+                        <div class="more-btn" id="mobileSearchToggle">
+                            <i class="fas fa-search"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="email-list-controls">
+                        <div>1-12 of 12</div>
+                    </div>
+                </div>
+                
+                <div class="email-list" id="emailList">
+                    <!-- Emails will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Payment Interface (Hidden) -->
+    <div class="payment-container hidden" id="paymentInterface">
+        <div class="payment-card">
+            <h2 class="payment-title">Complete Payment</h2>
+            
+            <div class="payment-plan-info" id="paymentPlanInfo">
+                <!-- Plan info will be inserted here -->
+            </div>
+            
+            <div class="payment-methods">
+                <div class="payment-method" data-method="litecoin">
+                    <div class="payment-method-icon">
+                        <i class="fab fa-bitcoin"></i>
+                    </div>
+                    <div class="payment-method-name">Litecoin (LTC)</div>
+                    <div class="payment-method-desc">Send LTC to address below</div>
+                </div>
+                
+                <div class="payment-method" data-method="usdt-bep20">
+                    <div class="payment-method-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="payment-method-name">USDT (BEP20)</div>
+                    <div class="payment-method-desc">Send USDT on BEP20 network</div>
+                </div>
+                
+                <div class="payment-method" data-method="usdt-trc20">
+                    <div class="payment-method-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="payment-method-name">USDT (TRC20)</div>
+                    <div class="payment-method-desc">Send USDT on TRC20 network</div>
+                </div>
+                
+                <div class="payment-method" data-method="usdt-polygon">
+                    <div class="payment-method-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="payment-method-name">USDT (Polygon)</div>
+                    <div class="payment-method-desc">Send USDT on Polygon network</div>
+                </div>
+                
+                <div class="payment-method" data-method="nagad">
+                    <div class="payment-method-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <div class="payment-method-name">Nagad</div>
+                    <div class="payment-method-desc">Send money to Nagad number</div>
+                </div>
+            </div>
+            
+            <div class="payment-address-container hidden" id="paymentAddressContainer">
+                <h3>Send payment to:</h3>
+                <div class="payment-address" id="paymentAddress"></div>
+                <button class="copy-address-btn" id="copyAddressBtn">
+                    <i class="fas fa-copy"></i> Copy Address
+                </button>
+                
+                <div class="qr-code" id="qrCodeContainer">
+                    <!-- QR code will be inserted here -->
+                </div>
+                
+                <div class="payment-form">
+                    <div class="form-group">
+                        <label class="form-label">Transaction ID / Order ID</label>
+                        <input type="text" class="form-input" id="transactionId" placeholder="Enter your transaction ID">
+                        <div class="error-message" id="transactionIdError"></div>
+                    </div>
+                    
+                    <button class="google-button" id="submitPaymentBtn">
+                        <span id="submitPaymentText">Submit Payment</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Admin Panel -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <div class="admin-title">Admin Dashboard</div>
+            <div class="admin-close" id="closeAdminPanel">
+                <i class="fas fa-times"></i>
+            </div>
+        </div>
+        
+        <div class="admin-content">
+            <div class="admin-stats">
+                <div class="admin-stat">
+                    <div class="admin-stat-value" id="totalUsers">0</div>
+                    <div class="admin-stat-label">Total Users</div>
+                </div>
+                <div class="admin-stat admin-stat-warning">
+                    <div class="admin-stat-value" id="pendingPayments">0</div>
+                    <div class="admin-stat-label">Pending Payments</div>
+                </div>
+                <div class="admin-stat admin-stat-success">
+                    <div class="admin-stat-value" id="totalAccounts">0</div>
+                    <div class="admin-stat-label">Accounts Created</div>
+                </div>
+                <div class="admin-stat admin-stat-danger">
+                    <div class="admin-stat-value" id="rejectedPayments">0</div>
+                    <div class="admin-stat-label">Rejected Payments</div>
+                </div>
+            </div>
+            
+            <h3 class="admin-section-title">Recent Payment Requests</h3>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Plan</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminPaymentsTable">
+                    <!-- Payments will be loaded here -->
+                </tbody>
+            </table>
+            
+            <h3 class="admin-section-title">User Management</h3>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Plan</th>
+                        <th>Accounts</th>
+                        <th>Status</th>
+                        <th>Expiry</th>
+                    </tr>
+                </thead>
+                <tbody id="adminUsersTable">
+                    <!-- Users will be loaded here -->
+                </tbody>
+            </table>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="admin-button admin-button-danger" id="logoutButton">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBlhV4Hu6QAgCPBfR_RkD6CnGVwKKX0wfc",
+            authDomain: "trucktpoint.firebaseapp.com",
+            databaseURL: "https://trucktpoint-default-rtdb.firebaseio.com",
+            projectId: "trucktpoint",
+            storageBucket: "trucktpoint.firebasestorage.app",
+            messagingSenderId: "816596937781",
+            appId: "1:816596937781:web:fb912b99da5b78bef9557c",
+            measurementId: "G-L609PKMY0F"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        // App State
+        let currentUser = null;
+        let currentUserData = null;
+        let isAdmin = false;
+        let currentStep = 1;
+        let selectedPlan = null;
+        let selectedPaymentMethod = null;
+        let isMobile = false;
+
+        // Admin Credentials
+        const ADMIN_EMAIL = "sarminmylife@gmail.com";
+        const ADMIN_PASSWORD = "Rakib@123";
+
+        // Payment Addresses
+        const PAYMENT_ADDRESSES = {
+            'litecoin': 'LiACQmuT8Sv5JhmwRENSSgU3kohrgcfFVQ',
+            'usdt-bep20': '0x538fa802ecd6fb6986b49213f94b0a2584540c68',
+            'usdt-trc20': 'TTsTKA2VVah7nHbSDzW3Q7ZWcmkPJ1eJXW',
+            'usdt-polygon': '0x538fa802ecd6fb6986b49213f94b0a2584540c68',
+            'nagad': '01864908083'
+        };
+
+        // Plans Configuration
+        const PLANS = {
+            'plan1': {
+                id: 'plan1',
+                name: 'Basic Plan',
+                price: 5,
+                emails: 100,
+                days: 1,
+                description: 'Perfect for getting started'
+            },
+            'plan2': {
+                id: 'plan2',
+                name: 'Standard Plan',
+                price: 10,
+                emails: 250,
+                days: 3,
+                description: 'Great for regular use'
+            },
+            'plan3': {
+                id: 'plan3',
+                name: 'Premium Plan',
+                price: 20,
+                emails: 500,
+                days: 7,
+                description: 'Best value for power users',
+                popular: true
+            },
+            'plan4': {
+                id: 'plan4',
+                name: 'Enterprise Plan',
+                price: 50,
+                emails: 2000,
+                days: 30,
+                description: 'For business and heavy usage'
+            }
+        };
+
+        // Check if mobile device
+        function checkMobileDevice() {
+            isMobile = window.innerWidth <= 768;
+            return isMobile;
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM Content Loaded');
+            checkMobileDevice();
+            setupEventListeners();
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                checkMobileDevice();
+                if (!isMobile) {
+                    // On desktop, always show sidebar
+                    document.getElementById('sidebar').classList.remove('mobile-hidden');
+                    document.getElementById('sidebarOverlay').classList.remove('active');
+                }
+            });
+            
+            // Check auth state
+            auth.onAuthStateChanged((user) => {
+                console.log('Auth state changed:', user);
+                if (user) {
+                    console.log('User logged in:', user.email);
+                    currentUser = user;
+                    loadUserData(user.uid);
+                } else {
+                    console.log('No user logged in');
+                    showWelcomeScreen();
+                }
+            });
+            
+            // Load sample emails
+            loadSampleEmails();
+            
+            // Auto-fill admin email
+            setTimeout(() => {
+                const loginEmailField = document.getElementById('loginEmail');
+                if (loginEmailField && !loginEmailField.value) {
+                    loginEmailField.value = ADMIN_EMAIL;
+                }
+            }, 1000);
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            console.log('Setting up event listeners');
+            
+            // Mobile menu toggle
+            document.getElementById('mobileMenuToggle').addEventListener('click', toggleMobileMenu);
+            document.getElementById('sidebarOverlay').addEventListener('click', hideMobileMenu);
+            
+            // Mobile search toggle
+            document.getElementById('mobileSearchToggle').addEventListener('click', showMobileSearch);
+            document.getElementById('closeMobileSearch').addEventListener('click', hideMobileSearch);
+            
+            // Welcome screen
+            document.getElementById('nextButton').addEventListener('click', handleEmailSubmit);
+            document.getElementById('createAccountLink').addEventListener('click', showCreateAccount);
+            document.getElementById('backToEmail').addEventListener('click', backToEmail);
+            document.getElementById('signInButton').addEventListener('click', handleSignIn);
+            
+            // Create account
+            document.getElementById('backToSignIn').addEventListener('click', backToSignIn);
+            document.getElementById('backToSignIn2').addEventListener('click', backToSignIn);
+            document.getElementById('nextToStep2').addEventListener('click', () => validateStep1());
+            document.getElementById('backToStep1').addEventListener('click', () => goToStep(1));
+            document.getElementById('nextToStep3').addEventListener('click', () => validateStep2());
+            document.getElementById('backToStep2').addEventListener('click', () => goToStep(2));
+            document.getElementById('nextToStep4').addEventListener('click', () => validateStep3());
+            document.getElementById('backToStep3').addEventListener('click', () => goToStep(3));
+            document.getElementById('createAccountButton').addEventListener('click', createAccount);
+            
+            // Gmail interface
+            document.getElementById('composeButton').addEventListener('click', composeEmail);
+            document.getElementById('menuToggle').addEventListener('click', toggleSidebar);
+            document.getElementById('adminPanelToggle').addEventListener('click', showAdminPanel);
+            document.getElementById('closeAdminPanel').addEventListener('click', hideAdminPanel);
+            document.getElementById('logoutButton').addEventListener('click', logout);
+            document.getElementById('searchInput').addEventListener('focus', () => {
+                document.getElementById('searchContainer').classList.add('focused');
+            });
+            document.getElementById('searchInput').addEventListener('blur', () => {
+                document.getElementById('searchContainer').classList.remove('focused');
+            });
+            
+            // Payment interface
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.addEventListener('click', handlePaymentMethodSelect);
+            });
+            document.getElementById('copyAddressBtn').addEventListener('click', copyPaymentAddress);
+            document.getElementById('submitPaymentBtn').addEventListener('click', submitPayment);
+            
+            // Enter key support for login
+            document.getElementById('loginEmail').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleEmailSubmit();
+            });
+            
+            document.getElementById('loginPassword').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleSignIn();
+            });
+            
+            // Menu items
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const view = this.getAttribute('data-view');
+                    switchView(view);
+                    // Hide mobile menu after selection
+                    if (isMobile) {
+                        hideMobileMenu();
+                    }
+                });
+            });
+            
+            // Real-time input validation
+            setupRealTimeValidation();
+        }
+
+        // Toggle mobile menu
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('mobile-visible');
+            overlay.classList.toggle('active');
+        }
+
+        // Hide mobile menu
+        function hideMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.remove('mobile-visible');
+            overlay.classList.remove('active');
+        }
+
+        // Show mobile search
+        function showMobileSearch() {
+            document.getElementById('mobileSearchBar').classList.remove('hidden');
+            document.getElementById('mobileSearchInput').focus();
+        }
+
+        // Hide mobile search
+        function hideMobileSearch() {
+            document.getElementById('mobileSearchBar').classList.add('hidden');
+        }
+
+        // Toggle sidebar (desktop)
+        function toggleSidebar() {
+            if (isMobile) {
+                toggleMobileMenu();
+            } else {
+                const sidebar = document.querySelector('.sidebar');
+                const currentWidth = sidebar.style.width || '256px';
+                sidebar.style.width = currentWidth === '256px' ? '72px' : '256px';
+            }
+        }
+
+        // Setup real-time validation
+        function setupRealTimeValidation() {
+            // Username validation
+            document.getElementById('username').addEventListener('input', function() {
+                const username = this.value;
+                const errorElement = document.getElementById('usernameError');
+                
+                if (username.length < 3) {
+                    showError(errorElement, 'Username must be at least 3 characters');
+                } else if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+                    showError(errorElement, 'Username can only contain letters, numbers and periods');
+                } else {
+                    hideError(errorElement);
+                }
+            });
+            
+            // Password validation
+            document.getElementById('password').addEventListener('input', function() {
+                const password = this.value;
+                const errorElement = document.getElementById('passwordError');
+                
+                if (password.length < 8) {
+                    showError(errorElement, 'Password must be at least 8 characters');
+                } else {
+                    hideError(errorElement);
+                }
+            });
+            
+            // Confirm password validation
+            document.getElementById('confirmPassword').addEventListener('input', function() {
+                const password = document.getElementById('password').value;
+                const confirmPassword = this.value;
+                const errorElement = document.getElementById('confirmPasswordError');
+                
+                if (password !== confirmPassword) {
+                    showError(errorElement, 'Passwords do not match');
+                } else {
+                    hideError(errorElement);
+                }
+            });
+        }
+
+        // Show error message
+        function showError(element, message) {
+            element.textContent = message;
+            element.classList.add('show');
+        }
+
+        // Hide error message
+        function hideError(element) {
+            element.textContent = '';
+            element.classList.remove('show');
+        }
+
+        // Show success message
+        function showSuccess(element, message) {
+            element.textContent = message;
+            element.classList.add('show');
+        }
+
+        // Show welcome screen
+        function showWelcomeScreen() {
+            document.getElementById('welcomeScreen').style.display = 'flex';
+            document.getElementById('createAccountScreen').style.display = 'none';
+            document.getElementById('gmailInterface').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'none';
+            
+            // Show sign in card by default
+            document.getElementById('signInCard').classList.remove('hidden');
+            document.getElementById('passwordCard').classList.add('hidden');
+            
+            // Reset form fields
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        // Handle email submission
+        async function handleEmailSubmit() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const errorElement = document.getElementById('loginEmailError');
+            
+            if (!email) {
+                showError(errorElement, 'Please enter your email address');
+                return;
+            }
+            
+            if (!isValidEmail(email)) {
+                showError(errorElement, 'Please enter a valid email address');
+                return;
+            }
+            
+            // Show loading state
+            const button = document.getElementById('nextButton');
+            const originalText = document.getElementById('nextButtonText');
+            originalText.innerHTML = '<div class="loading-spinner"></div>';
+            button.disabled = true;
+            
+            try {
+                if (email === ADMIN_EMAIL) {
+                    // Admin login - show password field
+                    document.getElementById('userEmailText').textContent = email;
+                    document.getElementById('signInCard').classList.add('hidden');
+                    document.getElementById('passwordCard').classList.remove('hidden');
+                    hideError(errorElement);
+                } else {
+                    // Check if user exists
+                    await checkUserExists(email);
+                }
+            } catch (error) {
+                console.error('Error checking user:', error);
+                showError(errorElement, 'An error occurred. Please try again.');
+            } finally {
+                // Reset button state
+                originalText.textContent = 'Next';
+                button.disabled = false;
+            }
+        }
+
+        // Check if email is valid
+        function isValidEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        // Check if user exists
+        async function checkUserExists(email) {
+            try {
+                // Try to sign in with dummy password to check if user exists
+                await auth.signInWithEmailAndPassword(email, 'dummy_password');
+            } catch (error) {
+                if (error.code === 'auth/user-not-found') {
+                    // User doesn't exist - ask if they want to create account
+                    const createAccount = confirm('No account found with this email. Would you like to create a new account?');
+                    if (createAccount) {
+                        showCreateAccount();
+                        // Pre-fill the username from email
+                        const username = email.split('@')[0];
+                        document.getElementById('username').value = username;
+                    }
+                } else if (error.code === 'auth/wrong-password') {
+                    // User exists - show password field
+                    document.getElementById('userEmailText').textContent = email;
+                    document.getElementById('signInCard').classList.add('hidden');
+                    document.getElementById('passwordCard').classList.remove('hidden');
+                } else {
+                    throw error;
+                }
+            }
+        }
+
+        // Handle sign in
+        async function handleSignIn() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const emailError = document.getElementById('loginEmailError');
+            const passwordError = document.getElementById('loginPasswordError');
+            
+            if (!email || !password) {
+                showError(passwordError, 'Please enter both email and password');
+                return;
+            }
+            
+            // Show loading state
+            const button = document.getElementById('signInButton');
+            const buttonText = document.getElementById('signInButtonText');
+            buttonText.innerHTML = '<div class="loading-spinner"></div>';
+            button.disabled = true;
+            
+            try {
+                // Special handling for admin
+                if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+                    console.log('Admin login attempt');
+                    const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                    console.log('Admin login successful');
+                    await setupAdminUser(userCredential.user);
+                    showGmailInterface();
+                } else {
+                    // Regular user login
+                    console.log('Regular user login attempt:', email);
+                    const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                    console.log('Regular user login successful');
+                    currentUser = userCredential.user;
+                    await loadUserData(currentUser.uid);
+                    showGmailInterface();
+                }
+                hideError(passwordError);
+            } catch (error) {
+                console.error('Login error:', error.code, error.message);
+                
+                if (error.code === 'auth/user-not-found') {
+                    showError(passwordError, 'No account found with this email');
+                } else if (error.code === 'auth/wrong-password') {
+                    showError(passwordError, 'Incorrect password. Please try again.');
+                } else if (error.code === 'auth/invalid-email') {
+                    showError(emailError, 'Invalid email address');
+                } else if (error.code === 'auth/network-request-failed') {
+                    showError(passwordError, 'Network error. Please check your internet connection.');
+                } else {
+                    showError(passwordError, 'Login failed: ' + error.message);
+                }
+            } finally {
+                // Reset button state
+                buttonText.textContent = 'Sign in';
+                button.disabled = false;
+            }
+        }
+
+        // Setup admin user
+        async function setupAdminUser(user) {
+            console.log('Setting up admin user');
+            isAdmin = true;
+            
+            try {
+                // Check if admin data exists
+                const adminSnapshot = await database.ref('users/' + user.uid).once('value');
+                
+                if (!adminSnapshot.exists()) {
+                    console.log('Creating new admin data');
+                    // Create admin user data
+                    const adminData = {
+                        name: 'Admin User',
+                        email: ADMIN_EMAIL,
+                        username: 'admin',
+                        plan: 'team',
+                        freeCredits: 999,
+                        accountsCreated: 0,
+                        isAdmin: true,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        uid: user.uid
+                    };
+                    
+                    await database.ref('users/' + user.uid).set(adminData);
+                    currentUserData = adminData;
+                } else {
+                    console.log('Admin data already exists');
+                    currentUserData = adminSnapshot.val();
+                    // Ensure admin flag is set
+                    if (!currentUserData.isAdmin) {
+                        await database.ref('users/' + user.uid + '/isAdmin').set(true);
+                        currentUserData.isAdmin = true;
+                    }
+                }
+                
+                // Show admin menu items
+                document.querySelectorAll('.admin-menu').forEach(item => {
+                    item.classList.remove('hidden');
+                });
+                
+                // Update profile
+                document.getElementById('profileInitials').textContent = 'A';
+                
+                console.log('Admin setup complete');
+            } catch (error) {
+                console.error('Error setting up admin:', error);
+            }
+        }
+
+        // Load user data
+        async function loadUserData(uid) {
+            console.log('Loading user data for:', uid);
+            try {
+                const snapshot = await database.ref('users/' + uid).once('value');
+                
+                if (snapshot.exists()) {
+                    currentUserData = snapshot.val();
+                    console.log('User data loaded:', currentUserData);
+                } else {
+                    console.log('No user data found, creating new');
+                    // Create user data if it doesn't exist
+                    const email = currentUser.email;
+                    const username = email.split('@')[0];
+                    const userData = {
+                        name: username.charAt(0).toUpperCase() + username.slice(1),
+                        email: email,
+                        username: username,
+                        plan: 'free',
+                        freeCredits: 1,
+                        accountsCreated: 0,
+                        isAdmin: false,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        uid: uid
+                    };
+                    
+                    await database.ref('users/' + uid).set(userData);
+                    currentUserData = userData;
+                    console.log('New user data created:', userData);
+                    
+                    // Also create empty records for Gmail accounts and plans
+                    await database.ref('userGmails/' + uid).set({});
+                    await database.ref('userPlans/' + uid).set({});
+                }
+                
+                // Check if admin
+                isAdmin = currentUserData.isAdmin === true;
+                console.log('Is admin:', isAdmin);
+                
+                // Update UI
+                updateUserProfile();
+                
+                if (isAdmin) {
+                    document.querySelectorAll('.admin-menu').forEach(item => {
+                        item.classList.remove('hidden');
+                    });
+                }
+                
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+
+        // Update user profile
+        function updateUserProfile() {
+            if (currentUserData) {
+                const name = currentUserData.name || 'User';
+                const initials = name.charAt(0).toUpperCase();
+                document.getElementById('profileInitials').textContent = initials;
+                console.log('Profile updated with initials:', initials);
+            }
+        }
+
+        // Show Gmail interface
+        function showGmailInterface() {
+            console.log('Showing Gmail interface');
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('createAccountScreen').style.display = 'none';
+            document.getElementById('gmailInterface').style.display = 'flex';
+            document.getElementById('paymentInterface').classList.add('hidden');
+            
+            // Show mobile menu toggle on mobile
+            if (isMobile) {
+                document.getElementById('mobileMenuToggle').style.display = 'flex';
+            }
+            
+            // Show default view (inbox)
+            showInbox();
+            
+            // Load admin data if admin
+            if (isAdmin) {
+                loadAdminData();
+            }
+        }
+
+        // Show create account screen
+        function showCreateAccount() {
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('createAccountScreen').style.display = 'flex';
+            goToStep(1);
+        }
+
+        // Go back to sign in
+        function backToSignIn() {
+            showWelcomeScreen();
+        }
+
+        // Go back to email input
+        function backToEmail() {
+            document.getElementById('signInCard').classList.remove('hidden');
+            document.getElementById('passwordCard').classList.add('hidden');
+        }
+
+        // Navigate between steps
+        function goToStep(step) {
+            currentStep = step;
+            console.log('Going to step:', step);
+            
+            // Update step indicator
+            document.querySelectorAll('.step').forEach(s => {
+                s.classList.remove('active', 'completed');
+                const stepNum = parseInt(s.getAttribute('data-step'));
+                if (stepNum < step) {
+                    s.classList.add('completed');
+                } else if (stepNum === step) {
+                    s.classList.add('active');
+                }
+            });
+            
+            // Show step content
+            document.querySelectorAll('.step-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById('step' + step).classList.add('active');
+            
+            // Scroll to top on mobile
+            if (isMobile) {
+                window.scrollTo(0, 0);
+            }
+        }
+
+        // Validate step 1
+        function validateStep1() {
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const username = document.getElementById('username').value.trim();
+            let isValid = true;
+            
+            // Reset errors
+            hideError(document.getElementById('firstNameError'));
+            hideError(document.getElementById('lastNameError'));
+            hideError(document.getElementById('usernameError'));
+            
+            // Validate first name
+            if (!firstName) {
+                showError(document.getElementById('firstNameError'), 'First name is required');
+                isValid = false;
+            }
+            
+            // Validate last name
+            if (!lastName) {
+                showError(document.getElementById('lastNameError'), 'Last name is required');
+                isValid = false;
+            }
+            
+            // Validate username
+            if (!username) {
+                showError(document.getElementById('usernameError'), 'Username is required');
+                isValid = false;
+            } else if (username.length < 3) {
+                showError(document.getElementById('usernameError'), 'Username must be at least 3 characters');
+                isValid = false;
+            } else if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+                showError(document.getElementById('usernameError'), 'Username can only contain letters, numbers and periods');
+                isValid = false;
+            }
+            
+            if (isValid) {
+                goToStep(2);
+            }
+        }
+
+        // Validate step 2
+        function validateStep2() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            let isValid = true;
+            
+            // Reset errors
+            hideError(document.getElementById('passwordError'));
+            hideError(document.getElementById('confirmPasswordError'));
+            
+            // Validate password
+            if (!password) {
+                showError(document.getElementById('passwordError'), 'Password is required');
+                isValid = false;
+            } else if (password.length < 8) {
+                showError(document.getElementById('passwordError'), 'Password must be at least 8 characters');
+                isValid = false;
+            }
+            
+            // Validate confirm password
+            if (!confirmPassword) {
+                showError(document.getElementById('confirmPasswordError'), 'Please confirm your password');
+                isValid = false;
+            } else if (password !== confirmPassword) {
+                showError(document.getElementById('confirmPasswordError'), 'Passwords do not match');
+                isValid = false;
+            }
+            
+            if (isValid) {
+                goToStep(3);
+            }
+        }
+
+        // Validate step 3
+        function validateStep3() {
+            // Step 3 fields are optional, so just proceed
+            goToStep(4);
+        }
+
+        // Create account
+        async function createAccount() {
+            console.log('Creating account...');
+            
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const phone = document.getElementById('phoneNumber').value.trim();
+            const recoveryEmail = document.getElementById('recoveryEmail').value.trim();
+            
+            let isValid = true;
+            
+            // Reset all errors
+            document.querySelectorAll('.error-message').forEach(el => {
+                hideError(el);
+            });
+            
+            // Final validation
+            if (!firstName) {
+                showError(document.getElementById('firstNameError'), 'First name is required');
+                isValid = false;
+            }
+            
+            if (!lastName) {
+                showError(document.getElementById('lastNameError'), 'Last name is required');
+                isValid = false;
+            }
+            
+            if (!username) {
+                showError(document.getElementById('usernameError'), 'Username is required');
+                isValid = false;
+            } else if (username.length < 3) {
+                showError(document.getElementById('usernameError'), 'Username must be at least 3 characters');
+                isValid = false;
+            }
+            
+            if (!password) {
+                showError(document.getElementById('passwordError'), 'Password is required');
+                isValid = false;
+            } else if (password.length < 8) {
+                showError(document.getElementById('passwordError'), 'Password must be at least 8 characters');
+                isValid = false;
+            }
+            
+            if (!confirmPassword) {
+                showError(document.getElementById('confirmPasswordError'), 'Please confirm your password');
+                isValid = false;
+            } else if (password !== confirmPassword) {
+                showError(document.getElementById('confirmPasswordError'), 'Passwords do not match');
+                isValid = false;
+            }
+            
+            if (!document.getElementById('agreeTerms').checked) {
+                showError(document.getElementById('termsError'), 'You must agree to the Terms of Service');
+                isValid = false;
+            }
+            
+            if (!isValid) {
+                alert('Please fix the errors before creating your account');
+                return;
+            }
+            
+            const email = username + '@gmail.com';
+            console.log('Creating account with email:', email);
+            
+            // Show loading state
+            const button = document.getElementById('createAccountButton');
+            const buttonText = document.getElementById('createAccountButtonText');
+            buttonText.innerHTML = '<div class="loading-spinner"></div>';
+            button.disabled = true;
+            
+            try {
+                // 1. Create user in Firebase Authentication
+                console.log('Creating user in Firebase Auth...');
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                console.log('User created in Auth:', user.uid);
+                
+                // 2. Create user data in Firebase Realtime Database
+                const userData = {
+                    name: `${firstName} ${lastName}`,
+                    email: email,
+                    username: username,
+                    plan: 'free',
+                    freeCredits: 1,
+                    accountsCreated: 0,
+                    isAdmin: false,
+                    phone: phone || '',
+                    recoveryEmail: recoveryEmail || '',
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    uid: user.uid
+                };
+                
+                console.log('Saving user data to database:', userData);
+                await database.ref('users/' + user.uid).set(userData);
+                console.log('User data saved successfully');
+                
+                // 3. Create empty records for user's Gmail accounts and plans
+                await database.ref('userGmails/' + user.uid).set({});
+                await database.ref('userPlans/' + user.uid).set({});
+                
+                // 4. Update app state
+                currentUser = user;
+                currentUserData = userData;
+                
+                // 5. Show success message and auto login
+                alert('Account created successfully! Welcome to Gmail.');
+                
+                // 6. Auto login and show Gmail interface
+                showGmailInterface();
+                
+            } catch (error) {
+                console.error('Account creation error:', error.code, error.message);
+                
+                // Reset button state
+                buttonText.textContent = 'Create account';
+                button.disabled = false;
+                
+                if (error.code === 'auth/email-already-in-use') {
+                    alert('This email address is already in use. Please try a different username.');
+                    document.getElementById('username').focus();
+                } else if (error.code === 'auth/invalid-email') {
+                    alert('Invalid email address format. Please check your username.');
+                } else if (error.code === 'auth/weak-password') {
+                    alert('Password is too weak. Please use a stronger password with at least 8 characters.');
+                } else if (error.code === 'auth/network-request-failed') {
+                    alert('Network error. Please check your internet connection and try again.');
+                } else {
+                    alert('Error creating account: ' + error.message);
+                }
+                return;
+            }
+            
+            // Reset button state on success
+            buttonText.textContent = 'Create account';
+            button.disabled = false;
+        }
+
+        // Compose email
+        function composeEmail() {
+            alert('Compose email feature would open here in a real Gmail interface.');
+        }
+
+        // Switch view
+        function switchView(view) {
+            console.log('Switching to view:', view);
+            
+            // Update active menu item
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`.menu-item[data-view="${view}"]`).classList.add('active');
+            
+            // Handle different views
+            switch(view) {
+                case 'inbox':
+                    showInbox();
+                    break;
+                case 'dashboard':
+                    console.log('Showing dashboard...');
+                    showDashboard();
+                    break;
+                case 'plans':
+                    console.log('Showing plans...');
+                    showPlans();
+                    break;
+                case 'create-gmail':
+                    console.log('Showing create Gmail...');
+                    showCreateGmail();
+                    break;
+                case 'accounts':
+                    if (isAdmin) {
+                        console.log('Showing admin panel...');
+                        showAdminPanel();
+                    }
+                    break;
+                default:
+                    showInbox();
+            }
+        }
+
+        // Show inbox
+        function showInbox() {
+            const dynamicContent = document.getElementById('dynamicContent');
+            dynamicContent.innerHTML = `
+                <div class="email-list-header">
+                    <div class="email-list-actions">
+                        <div class="checkbox-btn">
+                            <i class="fas fa-square"></i>
+                        </div>
+                        <div class="refresh-btn">
+                            <i class="fas fa-redo"></i>
+                        </div>
+                        <div class="more-btn" id="mobileSearchToggle">
+                            <i class="fas fa-search"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="email-list-controls">
+                        <div>1-12 of 12</div>
+                    </div>
+                </div>
+                
+                <div class="email-list" id="emailList">
+                    <!-- Emails will be loaded here -->
+                </div>
+            `;
+            
+            // Reload emails
+            loadSampleEmails();
+            
+            // Re-add mobile search listener
+            document.getElementById('mobileSearchToggle').addEventListener('click', showMobileSearch);
+        }
+
+        // Show dashboard
+        function showDashboard() {
+            if (!currentUserData) {
+                console.log('No user data available');
+                return;
+            }
+            
+            console.log('Showing dashboard for user:', currentUser.uid);
+            
+            const dynamicContent = document.getElementById('dynamicContent');
+            dynamicContent.innerHTML = `
+                <div class="dashboard-container">
+                    <h1 class="dashboard-title">My Dashboard</h1>
+                    
+                    <div class="dashboard-stats">
+                        <div class="dashboard-stat">
+                            <div class="dashboard-stat-value" id="totalGmails">0</div>
+                            <div class="dashboard-stat-label">Gmail Accounts Created</div>
+                        </div>
+                        <div class="dashboard-stat">
+                            <div class="dashboard-stat-value" id="remainingGmails">0</div>
+                            <div class="dashboard-stat-label">Remaining Gmail Accounts</div>
+                        </div>
+                        <div class="dashboard-stat">
+                            <div class="dashboard-stat-value" id="planStatus">Free</div>
+                            <div class="dashboard-stat-label">Current Plan</div>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-section">
+                        <h2 class="dashboard-section-title">Current Plan</h2>
+                        <div class="current-plan" id="currentPlanInfo">
+                            <div>You are currently on the Free plan</div>
+                            <div class="plan-expiry">No active paid plan</div>
+                        </div>
+                        <button class="upgrade-plan-btn" id="upgradePlanBtn">Upgrade Plan</button>
+                    </div>
+                    
+                    <div class="dashboard-section">
+                        <h2 class="dashboard-section-title">Recent Gmail Accounts</h2>
+                        <table class="history-table" id="gmailHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Email Address</th>
+                                    <th>Created Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: var(--google-gray);">
+                                        Loading...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            // Update dashboard stats
+            updateDashboardStats();
+            
+            // Load Gmail history
+            loadGmailHistory();
+            
+            // Add event listener for upgrade button
+            document.getElementById('upgradePlanBtn').addEventListener('click', () => {
+                showPlans();
+            });
+        }
+
+        // Update dashboard stats
+        async function updateDashboardStats() {
+            if (!currentUserData || !currentUser) {
+                console.log('No user or user data available');
+                return;
+            }
+            
+            try {
+                console.log('Updating dashboard stats for user:', currentUser.uid);
+                
+                // Load user's gmail accounts
+                const accountsSnapshot = await database.ref('userGmails/' + currentUser.uid).once('value');
+                const accounts = accountsSnapshot.val() || {};
+                const totalAccounts = Object.keys(accounts).length;
+                
+                console.log('Total Gmail accounts found:', totalAccounts);
+                
+                // Update stats in UI
+                const totalGmailsElement = document.getElementById('totalGmails');
+                const remainingGmailsElement = document.getElementById('remainingGmails');
+                const planStatusElement = document.getElementById('planStatus');
+                
+                if (totalGmailsElement) {
+                    totalGmailsElement.textContent = totalAccounts;
+                }
+                
+                // Check for active plan
+                const plansSnapshot = await database.ref('userPlans/' + currentUser.uid).once('value');
+                const userPlans = plansSnapshot.val() || {};
+                
+                console.log('User plans data:', userPlans);
+                
+                let activePlan = null;
+                let remainingAccounts = 0;
+                let planName = 'Free';
+                
+                // Find active plan
+                for (const planId in userPlans) {
+                    const plan = userPlans[planId];
+                    console.log('Checking plan:', planId, plan);
+                    
+                    if (plan && plan.status === 'active' && plan.expiryDate > Date.now()) {
+                        activePlan = plan;
+                        planName = PLANS[plan.planId]?.name || 'Premium';
+                        const usedEmails = plan.usedEmails || 0;
+                        const totalEmails = plan.totalEmails || 0;
+                        remainingAccounts = Math.max(0, totalEmails - usedEmails);
+                        console.log('Active plan found:', planName, 'Remaining:', remainingAccounts);
+                        break;
+                    }
+                }
+                
+                if (remainingGmailsElement) {
+                    remainingGmailsElement.textContent = activePlan ? remainingAccounts : '0';
+                }
+                
+                if (planStatusElement) {
+                    planStatusElement.textContent = planName;
+                }
+                
+                // Update current plan info
+                const currentPlanInfo = document.getElementById('currentPlanInfo');
+                if (currentPlanInfo) {
+                    if (activePlan) {
+                        const plan = PLANS[activePlan.planId];
+                        if (plan) {
+                            const expiryDate = new Date(activePlan.expiryDate);
+                            const formattedDate = expiryDate.toLocaleDateString();
+                            
+                            currentPlanInfo.innerHTML = `
+                                <div><strong>${plan.name}</strong></div>
+                                <div>${plan.emails} Gmail accounts</div>
+                                <div>Used: ${activePlan.usedEmails || 0} of ${plan.emails}</div>
+                                <div class="plan-expiry">Plan expires: ${formattedDate}</div>
+                            `;
+                        }
+                    } else {
+                        currentPlanInfo.innerHTML = `
+                            <div>You are currently on the Free plan</div>
+                            <div class="plan-expiry">No active paid plan</div>
+                        `;
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error updating dashboard stats:', error);
+            }
+        }
+
+        // Load Gmail history
+        async function loadGmailHistory() {
+            try {
+                if (!currentUser) {
+                    console.log('No user logged in');
+                    return;
+                }
+                
+                console.log('Loading Gmail history for:', currentUser.uid);
+                
+                const accountsSnapshot = await database.ref('userGmails/' + currentUser.uid).once('value');
+                const accounts = accountsSnapshot.val() || {};
+                
+                console.log('Gmail accounts found:', accounts);
+                
+                const historyTable = document.getElementById('gmailHistoryTable');
+                if (!historyTable) {
+                    console.log('History table not found');
+                    return;
+                }
+                
+                const tbody = historyTable.querySelector('tbody');
+                if (!tbody) {
+                    console.log('Table body not found');
+                    return;
+                }
+                
+                tbody.innerHTML = '';
+                
+                if (Object.keys(accounts).length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="3" style="text-align: center; color: var(--google-gray);">
+                                No Gmail accounts created yet
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Sort by creation date (newest first)
+                const accountsArray = Object.values(accounts).sort((a, b) => {
+                    const dateA = a.created || 0;
+                    const dateB = b.created || 0;
+                    return dateB - dateA;
+                });
+                
+                console.log('Sorted accounts:', accountsArray);
+                
+                accountsArray.forEach(account => {
+                    const date = account.created ? new Date(account.created) : new Date();
+                    const formattedDate = date.toLocaleDateString();
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${account.email || 'N/A'}</td>
+                        <td>${formattedDate}</td>
+                        <td><span class="status-badge status-active">Active</span></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Error loading Gmail history:', error);
+                const historyTable = document.getElementById('gmailHistoryTable');
+                if (historyTable) {
+                    const tbody = historyTable.querySelector('tbody');
+                    if (tbody) {
+                        tbody.innerHTML = `
+                            <tr>
+                                <td colspan="3" style="text-align: center; color: var(--google-red);">
+                                    Error loading history
+                                </td>
+                            </tr>
+                        `;
+                    }
+                }
+            }
+        }
+
+        // Show plans
+        function showPlans() {
+            const dynamicContent = document.getElementById('dynamicContent');
+            
+            let plansHTML = '';
+            for (const planId in PLANS) {
+                const plan = PLANS[planId];
+                const isPopular = plan.popular ? 'popular' : '';
+                const popularBadge = plan.popular ? '<div class="plan-popular-badge">Most Popular</div>' : '';
+                
+                plansHTML += `
+                    <div class="plan-card ${isPopular}" data-plan-id="${planId}">
+                        ${popularBadge}
+                        <div class="plan-name">${plan.name}</div>
+                        <div class="plan-price">$${plan.price}</div>
+                        <ul class="plan-features">
+                            <li class="plan-feature">
+                                <i class="fas fa-check"></i>
+                                <span>${plan.emails} Gmail Accounts</span>
+                            </li>
+                            <li class="plan-feature">
+                                <i class="fas fa-check"></i>
+                                <span>${plan.days} Day${plan.days > 1 ? 's' : ''} Access</span>
+                            </li>
+                            <li class="plan-feature">
+                                <i class="fas fa-check"></i>
+                                <span>${plan.description}</span>
+                            </li>
+                        </ul>
+                        <button class="plan-select-btn" data-plan-id="${planId}">Select Plan</button>
+                    </div>
+                `;
+            }
+            
+            dynamicContent.innerHTML = `
+                <div class="plans-container">
+                    <h1 class="plans-title">Choose Your Plan</h1>
+                    <div class="plans-grid">
+                        ${plansHTML}
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners to plan buttons
+            document.querySelectorAll('.plan-select-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const planId = this.getAttribute('data-plan-id');
+                    selectPlan(planId);
+                });
+            });
+        }
+
+        // Select plan
+        function selectPlan(planId) {
+            selectedPlan = PLANS[planId];
+            if (!selectedPlan) return;
+            
+            // Show payment interface
+            showPaymentInterface();
+        }
+
+        // Show payment interface
+        function showPaymentInterface() {
+            const paymentInterface = document.getElementById('paymentInterface');
+            const gmailInterface = document.getElementById('gmailInterface');
+            
+            // Hide Gmail interface, show payment interface
+            gmailInterface.style.display = 'none';
+            paymentInterface.classList.remove('hidden');
+            
+            // Update plan info
+            const planInfo = document.getElementById('paymentPlanInfo');
+            planInfo.innerHTML = `
+                <div class="payment-amount">Amount to pay: $${selectedPlan.price}</div>
+                <div>Plan: ${selectedPlan.name}</div>
+                <div>Gmail Accounts: ${selectedPlan.emails}</div>
+                <div>Validity: ${selectedPlan.days} day${selectedPlan.days > 1 ? 's' : ''}</div>
+            `;
+            
+            // Reset payment method selection
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.classList.remove('selected');
+            });
+            document.getElementById('paymentAddressContainer').classList.add('hidden');
+            document.getElementById('transactionId').value = '';
+        }
+
+        // Handle payment method selection
+        function handlePaymentMethodSelect(e) {
+            const methodElement = e.currentTarget;
+            const method = methodElement.getAttribute('data-method');
+            
+            // Update selection
+            document.querySelectorAll('.payment-method').forEach(m => {
+                m.classList.remove('selected');
+            });
+            methodElement.classList.add('selected');
+            
+            selectedPaymentMethod = method;
+            
+            // Show payment address
+            const address = PAYMENT_ADDRESSES[method];
+            document.getElementById('paymentAddress').textContent = address;
+            document.getElementById('paymentAddressContainer').classList.remove('hidden');
+            
+            // Generate QR code
+            generateQRCode(address, method);
+        }
+
+        // Generate QR code
+        function generateQRCode(address, method) {
+            const qrCodeContainer = document.getElementById('qrCodeContainer');
+            
+            // For crypto addresses, generate QR code URL
+            if (method !== 'nagad') {
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(address)}`;
+                qrCodeContainer.innerHTML = `<img src="${qrUrl}" alt="QR Code">`;
+            } else {
+                // For Nagad, show phone number
+                qrCodeContainer.innerHTML = `
+                    <div style="text-align: center;">
+                        <div style="font-size: 18px; font-weight: 500; margin-bottom: 8px;">Nagad Number</div>
+                        <div style="font-size: 24px; font-weight: 500; color: var(--google-blue);">${address}</div>
+                        <div style="margin-top: 8px; color: var(--google-gray);">Send money to this Nagad number</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Copy payment address
+        function copyPaymentAddress() {
+            const address = document.getElementById('paymentAddress').textContent;
+            navigator.clipboard.writeText(address).then(() => {
+                alert('Address copied to clipboard!');
+            });
+        }
+
+        // Submit payment
+        async function submitPayment() {
+            const transactionId = document.getElementById('transactionId').value.trim();
+            const errorElement = document.getElementById('transactionIdError');
+            
+            if (!selectedPaymentMethod) {
+                alert('Please select a payment method');
+                return;
+            }
+            
+            if (!transactionId) {
+                showError(errorElement, 'Please enter your transaction ID');
+                return;
+            }
+            
+            // Show loading state
+            const button = document.getElementById('submitPaymentBtn');
+            const buttonText = document.getElementById('submitPaymentText');
+            buttonText.innerHTML = '<div class="loading-spinner"></div>';
+            button.disabled = true;
+            
+            try {
+                // Create payment record
+                const paymentId = database.ref().child('payments').push().key;
+                const paymentData = {
+                    id: paymentId,
+                    userId: currentUser.uid,
+                    userName: currentUserData.name,
+                    userEmail: currentUser.email,
+                    planId: selectedPlan.id,
+                    planName: selectedPlan.name,
+                    amount: selectedPlan.price,
+                    paymentMethod: selectedPaymentMethod,
+                    transactionId: transactionId,
+                    status: 'pending',
+                    createdAt: Date.now(),
+                    updatedAt: Date.now()
+                };
+                
+                await database.ref('payments/' + paymentId).set(paymentData);
+                
+                // Show success message
+                alert('Payment submitted successfully! Please wait for admin approval.');
+                
+                // Go back to Gmail interface
+                showGmailInterface();
+                
+            } catch (error) {
+                console.error('Error submitting payment:', error);
+                alert('Error submitting payment: ' + error.message);
+            } finally {
+                // Reset button state
+                buttonText.textContent = 'Submit Payment';
+                button.disabled = false;
+            }
+        }
+
+        // Show create gmail interface
+        function showCreateGmail() {
+            // Check if user has active plan
+            checkUserPlanAccess().then(hasAccess => {
+                if (!hasAccess) {
+                    alert('You need to purchase a plan to create Gmail accounts. Please upgrade your plan first.');
+                    showPlans();
+                    return;
+                }
+                
+                const dynamicContent = document.getElementById('dynamicContent');
+                dynamicContent.innerHTML = `
+                    <div class="create-account-container">
+                        <div class="create-account-form">
+                            <h2 class="create-account-title">Create New Gmail Account</h2>
+                            
+                            <div class="form-group">
+                                <label class="form-label">First Name</label>
+                                <input type="text" class="form-input" id="gmailFirstName" placeholder="Enter first name">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" class="form-input" id="gmailLastName" placeholder="Enter last name">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Username</label>
+                                <input type="text" class="form-input" id="gmailUsername" placeholder="Choose username">
+                                <div class="form-hint">Only letters, numbers, and periods allowed</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Password</label>
+                                <input type="password" class="form-input" id="gmailPassword" placeholder="Enter password">
+                                <div class="form-hint">Minimum 8 characters with mix of letters and numbers</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Birth Date</label>
+                                <input type="date" class="form-input" id="gmailBirthDate">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Gender</label>
+                                <select class="form-input" id="gmailGender">
+                                    <option value="">Select gender</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            
+                            <button class="create-account-btn" id="createGmailAccountBtn">
+                                Create Gmail Account
+                            </button>
+                            
+                            <div class="success-message" id="createGmailSuccess"></div>
+                        </div>
+                    </div>
+                `;
+                
+                // Set max date for birth date (18 years ago)
+                const birthDateInput = document.getElementById('gmailBirthDate');
+                const maxDate = new Date();
+                maxDate.setFullYear(maxDate.getFullYear() - 18);
+                birthDateInput.max = maxDate.toISOString().split('T')[0];
+                
+                // Add event listener for create button
+                document.getElementById('createGmailAccountBtn').addEventListener('click', createDemoGmailAccount);
+            });
+        }
+
+        // Check if user has active plan
+        async function checkUserPlanAccess() {
+            if (!currentUser || !currentUserData) return false;
+            
+            try {
+                // Check for active plan
+                const plansSnapshot = await database.ref('userPlans/' + currentUser.uid).once('value');
+                const userPlans = plansSnapshot.val() || {};
+                
+                for (const planId in userPlans) {
+                    const plan = userPlans[planId];
+                    if (plan && plan.status === 'active' && plan.expiryDate > Date.now()) {
+                        // Check if user has remaining emails
+                        const remaining = (plan.totalEmails || 0) - (plan.usedEmails || 0);
+                        if (remaining > 0) {
+                            return true;
+                        }
+                    }
+                }
+                
+                return false;
+            } catch (error) {
+                console.error('Error checking plan access:', error);
+                return false;
+            }
+        }
+
+        // Create demo Gmail account
+        async function createDemoGmailAccount() {
+            const firstName = document.getElementById('gmailFirstName').value.trim();
+            const lastName = document.getElementById('gmailLastName').value.trim();
+            const username = document.getElementById('gmailUsername').value.trim();
+            const password = document.getElementById('gmailPassword').value;
+            const birthDate = document.getElementById('gmailBirthDate').value;
+            const gender = document.getElementById('gmailGender').value;
+            
+            // Validation
+            if (!firstName || !lastName || !username || !password || !birthDate || !gender) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            if (username.length < 3) {
+                alert('Username must be at least 3 characters');
+                return;
+            }
+            
+            if (password.length < 8) {
+                alert('Password must be at least 8 characters');
+                return;
+            }
+            
+            // Check age (must be 18+)
+            const birthDateObj = new Date(birthDate);
+            const age = new Date().getFullYear() - birthDateObj.getFullYear();
+            if (age < 18) {
+                alert('You must be at least 18 years old to create a Gmail account');
+                return;
+            }
+            
+            const email = username + '@gmail.com';
+            
+            // Show loading state
+            const button = document.getElementById('createGmailAccountBtn');
+            const originalText = button.textContent;
+            button.textContent = 'Creating Account...';
+            button.disabled = true;
+            
+            try {
+                // Check if user has active plan
+                const hasAccess = await checkUserPlanAccess();
+                if (!hasAccess) {
+                    alert('You need to purchase a plan to create Gmail accounts.');
+                    button.textContent = originalText;
+                    button.disabled = false;
+                    return;
+                }
+                
+                // Get active plan
+                const plansSnapshot = await database.ref('userPlans/' + currentUser.uid).once('value');
+                const userPlans = plansSnapshot.val() || {};
+                let activePlanId = null;
+                let activePlan = null;
+                
+                for (const planId in userPlans) {
+                    const plan = userPlans[planId];
+                    if (plan && plan.status === 'active' && plan.expiryDate > Date.now()) {
+                        activePlanId = planId;
+                        activePlan = plan;
+                        break;
+                    }
+                }
+                
+                if (!activePlanId) {
+                    alert('No active plan found');
+                    button.textContent = originalText;
+                    button.disabled = false;
+                    return;
+                }
+                
+                // Create Gmail account record
+                const gmailId = database.ref().child('userGmails').child(currentUser.uid).push().key;
+                const gmailData = {
+                    id: gmailId,
+                    email: email,
+                    firstName: firstName,
+                    lastName: lastName,
+                    username: username,
+                    password: password,
+                    birthDate: birthDate,
+                    gender: gender,
+                    created: Date.now(),
+                    planId: activePlanId
+                };
+                
+                await database.ref('userGmails/' + currentUser.uid + '/' + gmailId).set(gmailData);
+                
+                // Update plan usage
+                const usedEmails = (activePlan.usedEmails || 0) + 1;
+                await database.ref('userPlans/' + currentUser.uid + '/' + activePlanId).update({
+                    usedEmails: usedEmails,
+                    updatedAt: Date.now()
+                });
+                
+                // Update user's accounts created count
+                const newAccountsCount = (currentUserData.accountsCreated || 0) + 1;
+                await database.ref('users/' + currentUser.uid).update({
+                    accountsCreated: newAccountsCount,
+                    updatedAt: Date.now()
+                });
+                
+                // Update local user data
+                currentUserData.accountsCreated = newAccountsCount;
+                
+                // Show success message
+                const successElement = document.getElementById('createGmailSuccess');
+                successElement.textContent = `Gmail account created successfully: ${email}`;
+                successElement.classList.add('show');
+                
+                // Clear form
+                document.getElementById('gmailFirstName').value = '';
+                document.getElementById('gmailLastName').value = '';
+                document.getElementById('gmailUsername').value = '';
+                document.getElementById('gmailPassword').value = '';
+                document.getElementById('gmailBirthDate').value = '';
+                document.getElementById('gmailGender').value = '';
+                
+                // Update dashboard
+                updateDashboardStats();
+                loadGmailHistory();
+                
+            } catch (error) {
+                console.error('Error creating Gmail account:', error);
+                alert('Error creating Gmail account: ' + error.message);
+            } finally {
+                // Reset button state
+                button.textContent = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // Show admin panel
+        function showAdminPanel() {
+            if (isAdmin) {
+                document.getElementById('adminPanel').style.display = 'flex';
+                loadAdminData();
+            } else {
+                alert('You do not have admin privileges.');
+            }
+        }
+
+        // Hide admin panel
+        function hideAdminPanel() {
+            document.getElementById('adminPanel').style.display = 'none';
+        }
+
+        // Load admin data
+        async function loadAdminData() {
+            console.log('Loading admin data');
+            try {
+                // Load users
+                const usersSnapshot = await database.ref('users').once('value');
+                const users = usersSnapshot.val() || {};
+                
+                console.log('Total users:', Object.keys(users).length);
+                document.getElementById('totalUsers').textContent = Object.keys(users).length;
+                
+                // Load payments
+                const paymentsSnapshot = await database.ref('payments').once('value');
+                const payments = paymentsSnapshot.val() || {};
+                
+                let pendingCount = 0;
+                let rejectedCount = 0;
+                
+                Object.values(payments).forEach(payment => {
+                    if (payment.status === 'pending') pendingCount++;
+                    if (payment.status === 'rejected') rejectedCount++;
+                });
+                
+                document.getElementById('pendingPayments').textContent = pendingCount;
+                document.getElementById('rejectedPayments').textContent = rejectedCount;
+                
+                // Load accounts
+                const accountsSnapshot = await database.ref('userGmails').once('value');
+                let totalAccounts = 0;
+                accountsSnapshot.forEach(userSnapshot => {
+                    totalAccounts += Object.keys(userSnapshot.val() || {}).length;
+                });
+                
+                document.getElementById('totalAccounts').textContent = totalAccounts;
+                
+                // Update tables
+                updateAdminTables(users, payments);
+                
+                console.log('Admin data loaded successfully');
+            } catch (error) {
+                console.error('Error loading admin data:', error);
+            }
+        }
+
+        // Update admin tables
+        function updateAdminTables(users, payments) {
+            console.log('Updating admin tables');
+            
+            // Users table
+            const usersTable = document.getElementById('adminUsersTable');
+            usersTable.innerHTML = '';
+            
+            Object.values(users).slice(0, 10).forEach(user => {
+                // Get user's active plan
+                let planName = 'Free';
+                let expiryDate = 'N/A';
+                
+                if (!user.isAdmin) {
+                    planName = user.plan || 'Free';
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.name || 'N/A'}</td>
+                    <td>${user.email || 'N/A'}</td>
+                    <td>${planName}</td>
+                    <td>${user.accountsCreated || 0}</td>
+                    <td><span class="status-badge ${user.isAdmin ? 'status-approved' : 'status-pending'}">${user.isAdmin ? 'Admin' : 'User'}</span></td>
+                    <td>${expiryDate}</td>
+                `;
+                usersTable.appendChild(row);
+            });
+            
+            // Payments table
+            const paymentsTable = document.getElementById('adminPaymentsTable');
+            paymentsTable.innerHTML = '';
+            
+            const paymentsArray = Object.values(payments)
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                .slice(0, 10);
+            
+            if (paymentsArray.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="7" style="text-align: center; color: var(--google-gray);">No payment requests found</td>`;
+                paymentsTable.appendChild(row);
+            } else {
+                paymentsArray.forEach(payment => {
+                    const date = payment.createdAt ? new Date(payment.createdAt) : new Date();
+                    const formattedDate = date.toLocaleDateString();
+                    
+                    let statusClass = 'status-pending';
+                    let statusText = 'Pending';
+                    
+                    if (payment.status === 'approved') {
+                        statusClass = 'status-approved';
+                        statusText = 'Approved';
+                    } else if (payment.status === 'rejected') {
+                        statusClass = 'status-rejected';
+                        statusText = 'Rejected';
+                    }
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${payment.userName || 'N/A'}</td>
+                        <td>${payment.planName || 'N/A'}</td>
+                        <td>$${payment.amount || '0'}</td>
+                        <td>${formatPaymentMethod(payment.paymentMethod)}</td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td>${formattedDate}</td>
+                        <td class="action-buttons">
+                            ${payment.status === 'pending' ? `
+                                <button class="admin-button admin-button-success" onclick="approvePayment('${payment.id || ''}', '${payment.userId || ''}', '${payment.planId || ''}')">Approve</button>
+                                <button class="admin-button admin-button-danger" onclick="rejectPayment('${payment.id || ''}')">Reject</button>
+                            ` : ''}
+                        </td>
+                    `;
+                    paymentsTable.appendChild(row);
+                });
+            }
+        }
+
+        // Format payment method for display
+        function formatPaymentMethod(method) {
+            const methodNames = {
+                'litecoin': 'Litecoin',
+                'usdt-bep20': 'USDT (BEP20)',
+                'usdt-trc20': 'USDT (TRC20)',
+                'usdt-polygon': 'USDT (Polygon)',
+                'nagad': 'Nagad'
+            };
+            
+            return methodNames[method] || method || 'Unknown';
+        }
+
+        // Approve payment
+        async function approvePayment(paymentId, userId, planId) {
+            if (!paymentId || !userId || !planId) {
+                alert('Invalid payment data');
+                return;
+            }
+            
+            if (confirm('Approve this payment and activate the plan?')) {
+                try {
+                    // Update payment status
+                    await database.ref('payments/' + paymentId).update({
+                        status: 'approved',
+                        updatedAt: Date.now(),
+                        approvedAt: Date.now()
+                    });
+                    
+                    // Get payment details
+                    const paymentSnapshot = await database.ref('payments/' + paymentId).once('value');
+                    const payment = paymentSnapshot.val();
+                    
+                    if (!payment) {
+                        alert('Payment not found');
+                        return;
+                    }
+                    
+                    // Activate user's plan
+                    const plan = PLANS[planId];
+                    if (!plan) {
+                        alert('Plan not found');
+                        return;
+                    }
+                    
+                    const expiryDate = Date.now() + (plan.days * 24 * 60 * 60 * 1000);
+                    const userPlanId = database.ref().child('userPlans').child(userId).push().key;
+                    
+                    const planData = {
+                        planId: planId,
+                        planName: plan.name,
+                        totalEmails: plan.emails,
+                        usedEmails: 0,
+                        status: 'active',
+                        purchaseDate: Date.now(),
+                        expiryDate: expiryDate,
+                        paymentId: paymentId,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now()
+                    };
+                    
+                    await database.ref('userPlans/' + userId + '/' + userPlanId).set(planData);
+                    
+                    // Update user's plan status
+                    await database.ref('users/' + userId).update({
+                        plan: planId,
+                        updatedAt: Date.now()
+                    });
+                    
+                    // Reload admin data
+                    loadAdminData();
+                    
+                    alert('Payment approved and plan activated successfully!');
+                    
+                } catch (error) {
+                    console.error('Error approving payment:', error);
+                    alert('Error approving payment: ' + error.message);
+                }
+            }
+        }
+
+        // Reject payment
+        async function rejectPayment(paymentId) {
+            if (!paymentId) {
+                alert('Invalid payment ID');
+                return;
+            }
+            
+            if (confirm('Reject this payment?')) {
+                try {
+                    await database.ref('payments/' + paymentId).update({
+                        status: 'rejected',
+                        updatedAt: Date.now()
+                    });
+                    
+                    loadAdminData();
+                    alert('Payment rejected successfully!');
+                } catch (error) {
+                    console.error('Error rejecting payment:', error);
+                    alert('Error rejecting payment: ' + error.message);
+                }
+            }
+        }
+
+        // Load sample emails
+        function loadSampleEmails() {
+            const emails = [
+                {
+                    sender: 'Google',
+                    subject: 'Welcome to Gmail',
+                    preview: 'Your Gmail account is now ready to use. Welcome to Google!',
+                    time: '9:42 AM',
+                    unread: true,
+                    starred: true
+                },
+                {
+                    sender: 'Google Photos',
+                    subject: 'Your weekly highlight',
+                    preview: 'Check out your photos from last week',
+                    time: 'Yesterday',
+                    unread: false,
+                    starred: false
+                },
+                {
+                    sender: 'YouTube',
+                    subject: 'New videos you might like',
+                    preview: 'Recommended videos based on your watch history',
+                    time: 'Mar 12',
+                    unread: true,
+                    starred: false
+                },
+                {
+                    sender: 'Google Drive',
+                    subject: 'Storage update',
+                    preview: 'You are using 15GB of your 15GB storage',
+                    time: 'Mar 11',
+                    unread: false,
+                    starred: true
+                },
+                {
+                    sender: 'Google Pay',
+                    subject: 'Payment receipt',
+                    preview: 'Receipt for your recent payment',
+                    time: 'Mar 10',
+                    unread: false,
+                    starred: false
+                }
+            ];
+            
+            const emailList = document.getElementById('emailList');
+            if (!emailList) return;
+            
+            emailList.innerHTML = '';
+            
+            emails.forEach(email => {
+                const emailItem = document.createElement('div');
+                emailItem.className = `email-item ${email.unread ? 'unread' : ''}`;
+                emailItem.innerHTML = `
+                    <div class="email-checkbox">
+                        <i class="far fa-square"></i>
+                    </div>
+                    <div class="email-star ${email.starred ? 'starred' : ''}">
+                        <i class="${email.starred ? 'fas' : 'far'} fa-star"></i>
+                    </div>
+                    <div class="email-sender">${email.sender}</div>
+                    <div class="email-content">
+                        <div class="email-subject">${email.subject}</div>
+                        <div class="email-preview">${email.preview}</div>
+                    </div>
+                    <div class="email-time">${email.time}</div>
+                `;
+                emailList.appendChild(emailItem);
+            });
+        }
+
+        // Logout
+        async function logout() {
+            try {
+                await auth.signOut();
+                currentUser = null;
+                currentUserData = null;
+                isAdmin = false;
+                showWelcomeScreen();
+                console.log('User logged out successfully');
+                // Hide mobile menu toggle
+                document.getElementById('mobileMenuToggle').style.display = 'none';
+            } catch (error) {
+                console.error('Logout error:', error);
+                alert('Error logging out: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
